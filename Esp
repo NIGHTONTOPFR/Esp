@@ -1,0 +1,217 @@
+-- =========================================================================================
+-- || Script: Menu Moderno com ESP Highlights (Versão Mobile)
+-- || Criador: Editado para Mobile
+-- || Descrição: Apenas contorno vermelho e botão de abrir/fechar na tela.
+-- =========================================================================================
+
+-- || SERVIÇOS E VARIÁVEIS PRINCIPAIS
+-- =========================================================================================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local localPlayer = Players.LocalPlayer
+local highlightsAtivos = {} 
+local espAtivado = false 
+
+-- || CONFIGURAÇÕES (EDITADAS)
+-- =========================================================================================
+local espCor = Color3.fromRGB(255, 80, 80) -- Vermelho "fraquinho" (suave)
+local espTransparencia = 1 -- 1 = Corpo totalmente INVISÍVEL
+local espCorPreenchimento = Color3.fromRGB(255, 0, 0) -- Cor interna (não vai aparecer pois transparencia é 1)
+local espProfundidade = "AlwaysOnTop" -- Vê através das paredes
+
+-- =========================================================================================
+-- || FUNÇÕES DO ESP
+-- =========================================================================================
+
+local function eInimigo(outroJogador)
+	if not outroJogador or outroJogador == localPlayer then return false end
+	if outroJogador.Team and localPlayer.Team and outroJogador.Team ~= localPlayer.Team then return true end
+	if not outroJogador.Team or not localPlayer.Team then return true end
+	return false 
+end
+
+local function atualizarHighlights()
+	if not espAtivado then return end 
+
+	local todosJogadores = Players:GetPlayers()
+	
+	for _, jogador in ipairs(todosJogadores) do
+		local personagem = jogador.Character
+		if personagem and eInimigo(jogador) then
+			if not highlightsAtivos[personagem] then
+				local novoHighlight = Instance.new("Highlight")
+				-- Configurações alteradas para só mostrar o contorno
+				novoHighlight.FillColor = espCorPreenchimento
+				novoHighlight.FillTransparency = espTransparencia -- Invisível
+				novoHighlight.OutlineColor = espCor
+				novoHighlight.OutlineTransparency = 0.2 -- Levemente transparente para ser "fraquinho"
+				novoHighlight.DepthMode = Enum.HighlightDepthMode[espProfundidade]
+				novoHighlight.Parent = personagem 
+				
+				highlightsAtivos[personagem] = novoHighlight 
+			end
+		end
+	end
+	
+	for personagem, highlight in pairs(highlightsAtivos) do
+		if not personagem.Parent or not eInimigo(Players:GetPlayerFromCharacter(personagem)) then
+			highlight:Destroy()
+			highlightsAtivos[personagem] = nil
+		end
+	end
+end
+
+local function alternarESP(estado)
+	espAtivado = estado
+	if espAtivado then
+		print("ESP ativado!")
+	else
+		print("ESP desativado!")
+		for _, highlight in pairs(highlightsAtivos) do
+			highlight:Destroy()
+		end
+		highlightsAtivos = {} 
+	end
+end
+
+RunService.RenderStepped:Connect(atualizarHighlights)
+
+-- =========================================================================================
+-- || CRIAÇÃO DO MENU (GUI)
+-- =========================================================================================
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.ResetOnSpawn = false 
+screenGui.Name = "MenuMobile"
+screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+-- Frame principal do menu
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 280, 0, 180)
+mainFrame.Position = UDim2.new(0.5, -140, 0.5, -90) 
+mainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false -- Começa FECHADO para não atrapalhar
+mainFrame.Parent = screenGui
+mainFrame.Active = true
+mainFrame.Draggable = true -- Habilita arrastar nativo do Roblox (simples)
+
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 8)
+uiCorner.Parent = mainFrame
+
+-- Barra de título
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 30)
+titleBar.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 8)
+titleCorner.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 1, 0)
+titleLabel.Text = "Menu Mobile"
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 16
+titleLabel.BackgroundTransparency = 1
+titleLabel.Parent = titleBar
+
+-- Container
+local optionsContainer = Instance.new("Frame")
+optionsContainer.Size = UDim2.new(1, -20, 1, -50)
+optionsContainer.Position = UDim2.new(0, 10, 0, 40)
+optionsContainer.BackgroundTransparency = 1
+optionsContainer.Parent = mainFrame
+
+local uiListLayout = Instance.new("UIListLayout")
+uiListLayout.Padding = UDim.new(0, 10)
+uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+uiListLayout.Parent = optionsContainer
+
+-- Opção 1: ESP
+local espFrame = Instance.new("Frame")
+espFrame.Size = UDim2.new(1, 0, 0, 30)
+espFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+espFrame.BorderSizePixel = 0
+espFrame.LayoutOrder = 1
+espFrame.Parent = optionsContainer
+
+local espCorner = Instance.new("UICorner")
+espCorner.CornerRadius = UDim.new(0, 6)
+espCorner.Parent = espFrame
+
+local espLabel = Instance.new("TextLabel")
+espLabel.Size = UDim2.new(0.7, 0, 1, 0)
+espLabel.Position = UDim2.new(0, 10, 0, 0)
+espLabel.Text = "Ver Inimigos (Vermelho)"
+espLabel.Font = Enum.Font.Gotham
+espLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
+espLabel.TextSize = 14
+espLabel.TextXAlignment = Enum.TextXAlignment.Left
+espLabel.BackgroundTransparency = 1
+espLabel.Parent = espFrame
+
+local espToggleButton = Instance.new("TextButton")
+espToggleButton.Size = UDim2.new(0.3, -15, 0, 20)
+espToggleButton.Position = UDim2.new(0.7, 5, 0.5, -10)
+espToggleButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50) 
+espToggleButton.Text = "OFF"
+espToggleButton.Font = Enum.Font.GothamBold
+espToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+espToggleButton.TextSize = 12
+espToggleButton.Parent = espFrame
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 4)
+toggleCorner.Parent = espToggleButton
+
+espToggleButton.MouseButton1Click:Connect(function()
+	alternarESP(not espAtivado) 
+	if espAtivado then
+		espToggleButton.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+		espToggleButton.Text = "ON"
+	else
+		espToggleButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		espToggleButton.Text = "OFF"
+	end
+end)
+
+-- =========================================================================================
+-- || BOTÃO MOBILE (ABRIR/FECHAR)
+-- =========================================================================================
+
+local mobileButton = Instance.new("TextButton")
+mobileButton.Name = "BotaoAbrir"
+mobileButton.Size = UDim2.new(0, 50, 0, 50)
+-- Posição: Esquerda, um pouco abaixo do meio da tela (ajustável)
+mobileButton.Position = UDim2.new(0, 20, 0.4, 0) 
+mobileButton.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+mobileButton.Text = "MENU"
+mobileButton.Font = Enum.Font.GothamBlack
+mobileButton.TextColor3 = Color3.fromRGB(255, 80, 80)
+mobileButton.TextSize = 12
+mobileButton.Parent = screenGui
+mobileButton.Active = true
+mobileButton.Draggable = true -- Você pode arrastar o botão pela tela se ele atrapalhar
+
+local mobileCorner = Instance.new("UICorner")
+mobileCorner.CornerRadius = UDim.new(1, 0) -- Deixa o botão redondo
+mobileCorner.Parent = mobileButton
+
+local mobileStroke = Instance.new("UIStroke")
+mobileStroke.Color = Color3.fromRGB(255, 80, 80)
+mobileStroke.Thickness = 2
+mobileStroke.Parent = mobileButton
+
+-- Função para abrir/fechar ao clicar no botão redondo
+mobileButton.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+print("Script Mobile Carregado com Sucesso!")
